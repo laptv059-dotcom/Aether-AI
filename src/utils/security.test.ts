@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -15,6 +16,7 @@ import {
   isSafeWebhookUrl,
   redactSensitiveText,
 } from '../../server/security/telemetry.ts';
+import { verifyFirebaseIdTokenWithCerts } from '../../server/middleware/auth.ts';
 import { extractPdfTextFromLatin1 } from './fileParser.ts';
 
 describe('Content Security Policy headers', () => {
@@ -198,3 +200,86 @@ describe('Firestore security rules static invariants', () => {
     assert.ok(!/allow\s+list:\s*if\s+isSignedIn\(\);/.test(rules));
   });
 });
+
+describe('Firebase ID token cryptographic verification', () => {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const projectId = 'aether-test-project';
+  const nowSec = 1_750_000_000;
+  const kid = 'test-key-1';
+
+  const toB64Url = (input: string | Buffer) =>
+    Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+
+  const signToken = (
+    header: Record<string, unknown>,
+    payload: Record<string, unknown>,
+    key = privateKey,
+  ) => {
+    const h = toB64Url(JSON.stringify(header));
+    const p = toB64Url(JSON.stringify(payload));
+    const sig = crypto.sign('RSA-SHA256', Buffer.from(`${h}.${p}`, 'utf-8'), key);
+    return `${h}.${p}.${toB64Url(sig)}`;
+  };
+
+  const basePayload = {
+    aud: projectId,
+    iss: `https://securetoken.google.com/${projectId}`,
+    sub: 'user-123',
+    email: 'dev@example.com',
+    email_verified: true,
+    iat: nowSec - 60,
+    exp: nowSec + 3600,
+    auth_time: nowSec - 60,
+  };
+
+  it('accepts a valid RS256 Firebase ID token and extracts verified claims', () => {
+    const token = signToken({ alg: 'RS256', kid }, basePayload);
+    const verified = verifyFirebaseIdTokenWithCerts(token, {
+      projectId,
+      certs: { [kid]: publicPem },
+      nowSeconds: nowSec,
+    });
+    assert.equal(verified.uid, 'user-123');
+    assert.equal(verified.email, 'dev@example.com');
+    assert.equal(verified.email_verified, true);
+  });
+
+  it('rejects wrong algorithm, expired token, wrong audience, wrong issuer, and tampered signature', () => {
+    const certs = { [kid]: publicPem };
+    assert.throws(() =>
+      verifyFirebaseIdTokenWithCerts(signToken({ alg: 'HS256', kid }, basePayload), {
+        projectId,
+        certs,
+        nowSeconds: nowSec,
+      }),
+    );
+    assert.throws(() =>
+      verifyFirebaseIdTokenWithCerts(
+        signToken({ alg: 'RS256', kid }, { ...basePayload, exp: nowSec - 1 }),
+        { projectId, certs, nowSeconds: nowSec },
+      ),
+    );
+    assert.throws(() =>
+      verifyFirebaseIdTokenWithCerts(
+        signToken({ alg: 'RS256', kid }, { ...basePayload, aud: 'other-project' }),
+        { projectId, certs, nowSeconds: nowSec },
+      ),
+    );
+    assert.throws(() =>
+      verifyFirebaseIdTokenWithCerts(
+        signToken({ alg: 'RS256', kid }, { ...basePayload, iss: 'https://evil.example' }),
+        { projectId, certs, nowSeconds: nowSec },
+      ),
+    );
+    const otherKey = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+    assert.throws(() =>
+      verifyFirebaseIdTokenWithCerts(signToken({ alg: 'RS256', kid }, basePayload, otherKey), {
+        projectId,
+        certs,
+        nowSeconds: nowSec,
+      }),
+    );
+  });
+});
+
