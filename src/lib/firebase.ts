@@ -26,10 +26,44 @@ function isValidProjectId(projectId?: string): boolean {
   );
 }
 
-export const isFirebaseConfigured = Boolean(localConfig && isValidProjectId(localConfig.projectId));
-const firebaseConfig: FirebaseAppletConfig = isFirebaseConfigured
+const envConfig: Partial<FirebaseAppletConfig> = {
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim(),
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim(),
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim(),
+  appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim(),
+  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID?.trim() || '(default)',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim() || '',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() || '',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID?.trim() || '',
+  oAuthClientId: import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID?.trim() || '',
+  recaptchaSiteKey: '',
+};
+
+const hasValidLocalConfig = Boolean(localConfig && isValidProjectId(localConfig.projectId));
+const hasValidEnvConfig = Boolean(
+  isValidProjectId(envConfig.projectId) &&
+    envConfig.apiKey &&
+    envConfig.authDomain &&
+    envConfig.appId,
+);
+
+export const isFirebaseConfigured = hasValidLocalConfig || hasValidEnvConfig;
+const firebaseConfig: FirebaseAppletConfig = hasValidLocalConfig
   ? localConfig
-  : firebaseExampleConfig;
+  : hasValidEnvConfig
+    ? {
+        ...firebaseExampleConfig,
+        projectId: envConfig.projectId!,
+        apiKey: envConfig.apiKey!,
+        authDomain: envConfig.authDomain!,
+        appId: envConfig.appId!,
+        firestoreDatabaseId: envConfig.firestoreDatabaseId || '(default)',
+        storageBucket: envConfig.storageBucket || '',
+        messagingSenderId: envConfig.messagingSenderId || '',
+        measurementId: envConfig.measurementId || '',
+        oAuthClientId: envConfig.oAuthClientId || '',
+      }
+    : firebaseExampleConfig;
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 

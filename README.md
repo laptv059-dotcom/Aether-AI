@@ -78,11 +78,21 @@ Run the included unit tests with Node's built-in test runner:
 node --experimental-strip-types --test src/utils/security.test.ts
 ```
 
+## Deploying to Vercel
+
+This repository includes `vercel.json` and `api/index.ts`, which run all `/api/*` routes as a Vercel serverless function while serving the React frontend from `dist/`.
+
+Add these **Environment Variables** in Vercel before deploying:
+
+- **Server-side:** `GEMINI_API_KEY`, `FIREBASE_PROJECT_ID` (and optionally `APP_URL` for your custom domain)
+- **Public browser Firebase config:** `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_DATABASE_ID` (defaults to `(default)`), `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`
+
+After deploying, add your `*.vercel.app` domain (and any custom domain) to **Firebase Console → Authentication → Settings → Authorized domains** so Google Sign-In works on the live site.
+
 ## Security Notes
 
 - Keep `.env` and `firebase-applet-config.json` private—both are listed in `.gitignore` so personal keys and project IDs are never committed to a public repo.
-- The server also supports setting `FIREBASE_PROJECT_ID` via environment variable instead of a local config file.
-- Never prefix server secrets with `VITE_`.
+- Never prefix server secrets (`GEMINI_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ERROR_WEBHOOK_URL`, `FIREBASE_PROJECT_ID`) with `VITE_`.
 - See `security_spec.md` and `firestore.rules` for database isolation rules and invariants.
 
 ## License

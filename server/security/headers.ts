@@ -115,9 +115,12 @@ export function evaluateCsrfRequest(input: CsrfCheckInput): CsrfCheckResult {
 }
 
 export function verifySameOrigin(req: Request, res: Response, next: NextFunction): void {
+  const fallbackAppUrl =
+    process.env.APP_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
   const expectedHosts = collectExpectedHosts(
     req.headers['x-forwarded-host'] ?? req.headers.host,
-    process.env.APP_URL,
+    fallbackAppUrl,
   );
 
   const requestedWithHeader = req.headers['x-requested-with'];
