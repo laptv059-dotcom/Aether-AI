@@ -80,7 +80,7 @@ node --experimental-strip-types --test src/utils/security.test.ts
 
 ## Deploying to Vercel
 
-This repository includes `vercel.json` and `api/index.ts`, which run all `/api/*` routes as a Vercel serverless function while serving the React frontend from `dist/`.
+This repository includes `vercel.json` and `api/index.js` (built from `server/vercel.ts`), which run all `/api/*` routes as a Vercel serverless function while serving the React frontend from `dist/`.
 
 Add these **Environment Variables** in Vercel before deploying:
 
