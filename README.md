@@ -1,11 +1,90 @@
-<div align="center">
+# Aether AI
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A calm, full-stack AI workspace built with React, TypeScript, Express, and Firebase Firestore. Includes a minimalist landing page with an interactive workspace preview, streaming AI conversations, knowledge projects, document excerpt analysis, usage tracking, and owner-isolated persistence.
 
-  <h1>Built with AI Studio</h2>
+## Features
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Landing Page & Interactive Preview** — Swiss hairline layout, light/dark themes, interactive thread/model/tab preview with replayable streaming, and quick-launch prompt bar.
+- **AI Workspace** — Real-time server-sent streaming responses, Markdown rendering with copyable code blocks, model switching (`Aether Fast`, `Aether Standard`, `Aether Deep`), reasoning depth controls, and command palette (`Cmd/Ctrl + K`).
+- **Projects & Files** — Scoped project instructions, drag-and-drop file indexing (Markdown, source code, CSV, JSON, plain text, and text-based PDFs up to 32 KB excerpts).
+- **Security Architecture** — Server-side AI calls (API keys never reach the browser), nonce-based CSP headers, same-origin CSRF checks, bounded LRU sliding-window rate limiting, Zod validation, PII-redacted error telemetry, and strict Firestore owner-only security rules.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Tech Stack
 
-</div>
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Framer Motion, Lucide Icons
+- **Backend**: Node.js, Express, TypeScript (`tsx`), Zod, `@google/genai`
+- **Database & Auth**: Firebase Authentication (Google Sign-In) & Cloud Firestore
+
+## Getting Started
+
+### 1. Install dependencies
+
+```bash
+bun install
+# or
+npm install
+```
+
+### 2. Configure environment variables
+
+Copy `.env.example` to `.env` and fill in your values:
+
+```bash
+cp .env.example .env
+```
+
+Required variables:
+
+- `GEMINI_API_KEY` — server-side API key used by Express for Gemini calls.
+- `APP_URL` — public origin URL for your deployment (used for origin checks and self-referential links).
+
+Optional variables (for production scaling):
+
+- `REDIS_URL` — shared Redis connection URL for multi-instance rate limiting.
+- `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` — enables live billing checkout and webhooks.
+- `ERROR_WEBHOOK_URL` — HTTPS endpoint for redacted error telemetry alerts.
+
+### 3. Configure Firebase
+
+Copy the example config and populate it with your own Firebase Web App credentials:
+
+```bash
+cp firebase-applet-config.example.json firebase-applet-config.json
+```
+
+Enable **Google Sign-In** in Firebase Authentication, create a Cloud Firestore database, and deploy the rules in `firestore.rules`.
+
+### 4. Run locally
+
+```bash
+bun run dev
+# or
+npm run dev
+```
+
+The app and API server run together on `http://localhost:3000`.
+
+## Scripts
+
+- `dev` — start the Express + Vite development server
+- `build` — build the production frontend bundle
+- `start` — start the server (`tsx server.ts`)
+- `lint` — run TypeScript type checks (`tsc --noEmit`)
+- `clean` — remove build artifacts
+
+Run the included unit tests with Node's built-in test runner:
+
+```bash
+node --experimental-strip-types --test src/utils/security.test.ts
+```
+
+## Security Notes
+
+- Keep `.env` and `firebase-applet-config.json` private—both are listed in `.gitignore` so personal keys and project IDs are never committed to a public repo.
+- The server also supports setting `FIREBASE_PROJECT_ID` via environment variable instead of a local config file.
+- Never prefix server secrets with `VITE_`.
+- See `security_spec.md` and `firestore.rules` for database isolation rules and invariants.
+
+## License
+
+MIT — see [LICENSE](./LICENSE).

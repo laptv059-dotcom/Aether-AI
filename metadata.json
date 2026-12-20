@@ -1,0 +1,6 @@
+{
+  "name": "Aether AI",
+  "description": "Intelligence that works with you. A premium AI workspace for smart conversations, knowledge projects, file analysis, and secure team workflows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

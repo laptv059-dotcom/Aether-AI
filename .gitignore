@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+.aistudio/
+.verify/
+.playwright-cli/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+.env*
+!.env.example
+firebase-applet-config.json
+
+
